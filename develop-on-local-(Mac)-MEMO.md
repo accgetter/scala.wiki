@@ -7,4 +7,4 @@ $ skinny new xxx-xxx-xxx
 $ cd xxx-xxx-xx  
 $ skinny idea  
   
-intellij open xxx-xxx-xxx/sbt.bat os project file
+intellij open xxx-xxx-xxx/project
