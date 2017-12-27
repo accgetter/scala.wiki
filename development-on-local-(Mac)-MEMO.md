@@ -10,3 +10,4 @@ $ skinny idea
 intellij import xxx-xxx-xxx as sbt project
 
 http://argius.hatenablog.jp/entry/2014/08/08/101841
+https://qiita.com/modal_soul/items/83074d5ef768a8edb3c9
