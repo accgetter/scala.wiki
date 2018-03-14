@@ -190,3 +190,10 @@ object AccountEmail extends SkinnyJoinTable[AccountEmail] {
 } 
 ```
 
+以下のように使います:
+```
+Email.createWithAttributes('email -> "alice@example.com")
+Account.createWithAttributes('name -> "Alice")
+AccountEmail.createWithAttributes('accountId -> 1, 'emailId -> 1)
+Account.findAll() // with emails
+```
