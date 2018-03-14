@@ -690,3 +690,44 @@ object Member extends SkinnyCRUDMapper[Member] {
 
 } 
 ```
+
+# Dynamic Table Name
+
+```#withTableName``` 関数はそのクエリのみでテーブルを別名で使用することができます。　 
+```
+object Order extends SkinnyCRUDMapper[Order] {
+  override def defaultAlias = createAlias("o")
+  override def tableName = "orders"
+}
+
+// default: orders
+Order.count()
+
+// other table: orders_2012
+Order.withTableName("orders_2012").count()
+```
+Source code: orm/src/main/scala/skinny/orm/feature/DynamicTableNameFeature.scala
+
+# Adding Methods
+メソッドの追加が必要な時、正に```#findBy```, ```#countBy``` などの ScalikeJDBC’s APIs 直接使うメソッドを記述してください。  
+```
+object Member extends SkinnyCRUDMapper[Member] {
+  private[this] lazy val m = defaultAlias
+
+  def findAllByGroupId(groupId: Long)(implicit s: DBSession = autoSession): Seq[Member] = {
+    findAllBy(sqls.eq(m.groupId, groupId))
+  }
+}
+```
+Skinny-ORM を Skinny Frameworkと一緒に使う場合, [skinny.orm.servlet.TxPerRequestFilter](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/servlet/TxPerRequestFilter.scala) でアプリケーションをシンプルにできます。  
+```
+// src/main/scala/Bootstrap.scala
+class Bootstrap extends SkinnyLifeCycle {
+  override def initSkinnyApp(ctx: ServletContext) {
+    ctx.mount(new TxPerRequestFilter, "/*")
+  }
+}
+```
+And then your ORM models can retrieve the current DB session as a thread-local value per request, so you don’t need to pass DBSession value as an implicit parameter in each method.
+そしてORM modelsは現在のDBセッションをローカルスレッドの値としてリクエストごとに検索することができます。　
+ORM models 
