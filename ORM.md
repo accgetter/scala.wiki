@@ -1,3 +1,5 @@
+# Skinny-ORM
+
 SkinnyではScalikeJDBCと一緒にビルドされたデフォルトO/R mapperのSkinny-ORMが用意されています。  
 どこでも使えるライブラリで、Play2, Scalatra, Liftやその他どんなフレームワークでも使用できます。  
   
@@ -16,7 +18,7 @@ SkinnyではScalikeJDBCと一緒にビルドされたデフォルトO/R mapper�
 一方、 一つの結合クエリでネストされた全ての属性関連性を解決する事はできません。  
 ネストされた関連性を快活するには、 #includes メソッドで検索する必要があります。 
 
-[SkinnyMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyMapper.scala) 
+# [SkinnyMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyMapper.scala) 
 
 
 
