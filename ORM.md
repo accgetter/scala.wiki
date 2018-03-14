@@ -340,7 +340,7 @@ ActiveRecordのbelongs_toと同じ:
   
 http://guides.rubyonrails.org/association_basics.html#the-belongs-to-association
   
-タイプを指定する必要があります、定義はActiveRecordのように単純ではありませんが理解するのは十分簡単です。
+タイプを指定する必要があり、定義はActiveRecordのように単純ではありませんが理解するのは十分簡単です。
 ```
 case class Company(id: Long, name: String)
 class Member(id: Long, name: String,
@@ -393,4 +393,184 @@ create table companies (
 );
 ```
 Find more here: orm/src/main/scala/skinny/orm/feature/AssociationsFeature.scala
+
+## HasOne
+
+ActiveRecordのhas_oneと同じ:  
+
+http://guides.rubyonrails.org/association_basics.html#the-has-one-association  
+
+タイプを指定する必要があり、定義はActiveRecordのように単純ではありませんが理解するのは十分簡単です。  
+
+```
+case class Name(first: String, last: String, memberId: Long)
+case class Member(id: Long, name: Option[Name] = None)
+
+object Member extends SkinnyCRUDMapper[Member] {
+  // basic settings ...
+
+  lazy val name = hasOne[Name](
+    right = Name, 
+    merge = (member, name) => member.copy(name = name)
+  ).byDefault
+}
+```
+このケースでは, 次のようなテーブルが必要です:
+
+```
+create table members (
+  id bigint auto_increment primary key not null
+);
+create table names (
+  member_id bigint primary key not null,
+  first varchar(64) not null,
+  last varchar(64) not null
+);
+```
+
+## HasMany
+
+ActiveRecordのhas_manyと同じ:  
+
+http://guides.rubyonrails.org/association_basics.html#the-has-many-association
+
+タイプを指定する必要があり、定義はActiveRecordのように単純ではありませんが理解するのは十分簡単です。  
+
+```
+case class Company(id: Long, name: String, members: Seq[Member] = Nil)
+case class Member(id: Long, 
+  companyId: Option[Long] = None, company: Option[Company] = None,
+  skills: Seq[Skill] = Nil
+)
+case class Skill(id: Long, name: String)
+
+// -----------------------
+// hasMany example
+object Company extends SkinnyCRUDMapper[Company] {
+  // basic settings ...
+
+  lazy val membersRef = hasMany[Member](
+    // association's SkinnyMapper and alias
+    many = Member -> Member.membersAlias,
+    // defines join condition by using aliases
+    on = (c, m) => sqls.eq(c.id, m.companyId),
+    // function to merge associations to main entity
+    merge = (company, members) => company.copy(members = members)
+  )
+}
+Company.joins(Company.membersRef).findById(123) // with members
+
+// -----------------------
+// hasManyThrough example
+
+// join table definition
+case class MemberSkill(memberId: Long, skillId: Long)
+object MemberSkill extends SkinnyJoinTable[MemberSkill] {
+  override lazy val tableName = "members_skills"
+  override lazy val defaultAlias = createAlias("ms")
+}
+// hasManyThrough
+object Member extends SkinnyCRUDMapper[Member] {
+  // basic settings ...
+
+  lazy val skillsRef = hasManyThrough[Skill](
+    through = MemberSkill, 
+    many = Skill, 
+    merge = (member, skills) => member.copy(skills = skills)
+  )
+}
+Member.joins(Member.skillsRef).findById(234) // with skills
+```
+このケースでは, 次のようなテーブルが必要です:
+```
+create table companies (
+  id bigint auto_increment primary key not null,
+  name varchar(255) not null
+);
+create table members (
+  id bigint auto_increment primary key not null,
+  company_id bigint
+);
+create table skills (
+  id bigint auto_increment primary key not null,
+  name varchar(255) not null
+);
+create table members_skills (
+  member_id bigint not null,
+  skill_id bigint not null
+);
+```
+
+# Entity Equality
+基本的にcase class は entitiesに使用するのが推奨されています。　 
+ご存知の通り、Scala (until 2.11)は22の制限があり、  
+22以上のカラムがあるテーブルを扱うentitiesを作成するため通常のクラスを使用する必要性があります。　 
+
+その場合、entitiesはこのように定義される必要がります(Skinny 0.9.21 or ScalikeJDBC 1.7.3 is required):  
+```
+class LegacyData(val id: Long, val c2: String, val c3: Int, ..., val c23: Int)
+  extends scalikejdbc.EntityEquality {
+  // override val entityIdentity = id
+  override val entityIdentity = s"$id $c2 $c3 ... $c23"
+}
+
+object LegacyData extends SkinnyCRUDMapper[LegacyData] {
+  ...
+}
+```
+このように実装しないと、one-to-many の関連性は想定通り機能しません。  
+See also the detailed explanation here: http://scalikejdbc.org/documentation/one-to-x.html
+
+# Eager Loading
+
+参考: http://ruby-rails.hatenadiary.com/entry/20141108/1415418367
+参考: https://qiita.com/south37/items/b2c81932756d2cd84d7d
+
+```includes```APIを使用して"eager loading"を有効にする場合は、```belongsTo``` と ```includes```両方を定義する必要があります。  
+
+Note: ネストエンティティの"eager loading"はまだサポートされていません。　 
+
+本当に、信じられないほど単純ではないが、それの働きを信じれば簡単に定義を記述できることは明らかです。  
+
+
+```
+object Member extends SkinnyCRUDMapper[Member] {
+
+  // Unfortunately the combination of Scala macros and type-dynamic sometimes doesn't work as expected
+  // when "val company" is defined in Scala 2.10.x.
+  // If you suffer from this issue, use "val companyOpt" "companyRef" and so on instead.
+  lazy val companyOpt = {
+    // normal belongsTo
+    belongsTo[Company](
+      right = Company,
+      merge = (member, company) => member.copy(company = company))
+    // eager loading operation for this one-to-one relation
+    .includes[Company](
+      merge = (members, companies) => members.map { m =>
+        companies.find(c => m.company.exists(_.id == c.id))
+          .map(c => m.copy(company = Some(c)))
+          .getOrElse(m)
+      })
+  }
+}
+
+Member.includes(Member.companyOpt).findAll()
+```
+
+さらに別の例:
+```
+object Member extends SkinnyCRUDMapper[Member] {
+  lazy val skills =
+    hasManyThrough[Skill](
+      MemberSkill, Skill, (m, skills) => m.copy(skills = skills)
+    ).includes[Skill]((ms, skills) => ms.map { m =>
+      m.copy(skills = skills.filter(_.memberId.exists(_ == m.id)))
+    })
+}
+
+Member.includes(Member.skills).findById(123) // with skills
+```
+Note: when your entities have the same associations (e.g. Company has Employee, Country and Employee have Country), avoiding using the default alias for the associations is recommended because that may cause invalid join query generation when you use eager loading. We plan to provide more useful error messages for such cases in version 1.0.0.
+
+Source code: orm/src/main/scala/skinny/orm/feature/IncludesFeature.scala
 
