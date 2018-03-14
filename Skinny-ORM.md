@@ -140,7 +140,7 @@ object MembersController extends SkinnyResourceWithId[MemberId] with Application
 }
 ```
 
-# [SkinnyNoIdMapper, SkinnyNoIdCRUDMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyNoIdMapper.scala)\
+# [SkinnyNoIdMapper, SkinnyNoIdCRUDMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyNoIdMapper.scala)
 
 このトレイトは単一数値のプライマリキーを前提としません。  
 これらのトレイトはプライマリキーのないテーブルを扱う際、またはプライマリキーかその他のケースの扱う際に便利でしょう。  
