@@ -319,3 +319,17 @@ Member.deleteById(234)
 Member.deleteBy(sqls.eq(m.groupId, 123))
 ```
 Source code: orm/src/main/scala/skinny/orm/feature/CRUDFeature.scala
+
+
+# Associations
+もし他のテーブルとジョインしたい場合、belongsTo, hasOne もしくは hasMany(Through) をコンパニオンに追加します。    
+
+Examples: orm/src/test/scala/skinny/orm/models.scala  
+
+Be aware of Skinny ORM　のコンセプトは基本的に"N+1 queries"を減らすために"関連付け"をテーブル結合で解決する事である事に注意してください。開発環境ではクエリのデバッグを有効にする事をおすすめします。  
+
+http://scalikejdbc.org/documentation/query-inspector.html  
+
+一般的には"関連付け"の定義は根本的には単純ではありませんので定義の際は混乱することがあるかもしれません。Understanding how ScalikeJDBCの結合クエリやOne-to-X APIs がどのように機能するか理解するのがいいと思います。  
+
+http://scalikejdbc.org/documentation/one-to-x.html  
