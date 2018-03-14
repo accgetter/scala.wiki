@@ -48,3 +48,53 @@ val member: Option[Member] = Member.findById(123)
 val members: Seq[Member] = Member.where('name -> "Alice").apply()
 ```
 
+
+# [SkinnyCRUDMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyCRUDMapper.scala)
+
+プライマリキーは1つでlong型の数値である前提  
+SkinnyMapperとの違いはinsert/update/deleteオプションが使える事です。
+```
+case class Member(id: Long, name: Option[String], createdAt: DateTime)
+object Member extends SkinnyCRUDMapper[Member] {
+  ...
+}
+```
+以下のように使います。
+```
+// create
+Member.createWithAttributes('name -> "Alice", 'createdAt -> DateTime.now)
+val column = Member.column
+Member.createWithNamedValues(column.name -> "Alice", column.createdAt -> DateTime.now)
+// update
+Member.updateById(123).withAttributes('name -> "Bob")
+Member.updateBy(sqls.eq(Member.column.name, "Bob")).withAttributes('name -> "Bob")
+// delete
+Member.deleteById(123)
+Member.deleteBy(sqls.eq(Member.column.name, "Alice"))
+```
+
+# [SkinnyCRUDMapperWithId](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyCRUDMapperWithId.scala)
+
+SkinnyMapperはlong型の"id"という名前のカラムをプライマリキーとみなします。（名前はmapperの中でオーバライドできます）
+
+数値でないプライマリキー、または、"case class MemberId(value: Long)" のような型のプライマリキー作成したい場合、
+Skinny(CRUD)MapperWithId traits を代わりに使います。そしてこのケースでは、idToRawValue、とrawValueToIdメソッドを実装する必要があります。
+
+object (e.g. MemberId class) のような複雑なオブジェクトをプライマリキーとして使用する必要がある場合、
+それも簡単に実装できます。
+```
+case class MemberId(value: Long)
+case class Member2(id: MemberId, name: Option[String], createdAt: DateTime)
+
+object Member2 extends SkinnyCRUDMapperWithId[MemberId, Member2] {
+  override lazy val tableName = "member"
+  override lazy val defaultAlias = createAlias("m")
+  override def idToRawValue(id: MemberId) = id.value
+  override def rawValueToId(value: Any) = MemberId(value.toString.toLong)
+
+  override def extract(rs: WrappedResultSet, n: ResultName[Member2]): Member2 = new Member2(
+    id        = MemberId(rs.get(n.id)),
+    name      = rs.get(n.name),
+    createdAt = rs.get(n.createdAt))
+}
+```
