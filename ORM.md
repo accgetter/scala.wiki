@@ -1,6 +1,6 @@
 Skinnyの公式ページではORM Mapperの使用方法に関しての情報のみが記述されており、  
 Raw Query を実行する方法は記載がない。  
-[ScalikeJDBC](http://scalikejdbc.org/)を基にビルドされているものなので、　
+[ScalikeJDBC](http://scalikejdbc.org/)を基にビルドされているものなので、  
 ScalikeJDBCのAPIでより柔軟な使用ができるのではないか。  
 
 # Skinny-ORM
