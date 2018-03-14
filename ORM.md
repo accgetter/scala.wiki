@@ -380,3 +380,17 @@ Member.findById(123) // without mentor
 
 Member.joins(Member.mentor).findById(123) // with mentor
 ```
+このケースでは, 次のようなテーブルが必要です:
+```
+create table members (
+  id bigint auto_increment primary key not null,
+  company_id bigint,
+  mentor_id bigint
+);
+create table companies (
+  id bigint auto_increment primary key not null,
+  name varchar(64) not null
+);
+```
+Find more here: orm/src/main/scala/skinny/orm/feature/AssociationsFeature.scala
+
