@@ -333,3 +333,50 @@ http://scalikejdbc.org/documentation/query-inspector.html
 一般的には"関連付け"の定義は根本的には単純ではありませんので定義の際は混乱することがあるかもしれません。Understanding how ScalikeJDBCの結合クエリやOne-to-X APIs がどのように機能するか理解するのがいいと思います。  
 
 http://scalikejdbc.org/documentation/one-to-x.html  
+
+## BelongsTo
+
+ActiveRecordのbelongs_toと同じ:  
+  
+http://guides.rubyonrails.org/association_basics.html#the-belongs-to-association
+  
+タイプを指定する必要があります、定義はActiveRecordのように単純ではありませんが理解するのは十分簡単です。
+```
+case class Company(id: Long, name: String)
+class Member(id: Long, name: String,
+  mentorId: Long, mentor: Option[Member] = None,
+  // Naming convention: {className}+{primaryKeyFieldName}
+  // If the name of ID is "no", fk should be "companyNo" instead.
+  companyId: Long, company: Option[Company] = None)
+
+object Member extends SkinnyCRUDMapper[Member] {
+  // basic settings ...
+
+  // If byDefault is called, this join condition is enabled by default
+  belongsTo[Company](Company, (m, c) => m.copy(company = c)).byDefault
+
+  // or more explanatory
+  belongsTo[Company](
+    // entity mapper on the right side
+    // in this case, default alias will be used in join query
+    right = Company, 
+    // function to merge association to main entity
+    merge = (member, company) => member.copy(company = company)
+  ).byDefault
+
+  // when you cannot use defaultAlias, use this instead
+  lazy val mentorAlias = createAlias("mentor")
+  lazy val mentor = belongsToWithAlias(
+    // in this case, "mentor" alias will be used in join query
+    // the fk's name will be {aliasName} + {primaryKeyFieldName}
+    right = Member -> mentorAlias,
+    merge = (member, mentor) => member.copy(mentor = mentor)
+  )
+  // mentor will be resolved only when calling #joins 
+  /*.byDefault */ 
+}
+
+Member.findById(123) // without mentor
+
+Member.joins(Member.mentor).findById(123) // with mentor
+```
