@@ -570,7 +570,123 @@ object Member extends SkinnyCRUDMapper[Member] {
 
 Member.includes(Member.skills).findById(123) // with skills
 ```
-Note: when your entities have the same associations (e.g. Company has Employee, Country and Employee have Country), avoiding using the default alias for the associations is recommended because that may cause invalid join query generation when you use eager loading. We plan to provide more useful error messages for such cases in version 1.0.0.
+Note: エンティティが同じ"関連付け"を持っている場合 (e.g. Company has Employee, Country and Employee have Country), eager loading をする際に無効な結合クエリを生成することがあるので、デフォルトエイリアスを使用しないことが推奨されています。  
+version 1.0.0 ではそのような場合にもっと便利なエラーメッセージを用意することを計画しています。  
 
-Source code: orm/src/main/scala/skinny/orm/feature/IncludesFeature.scala
+Source code: orm/src/main/scala/skinny/orm/feature/IncludesFeature.scala  
 
+
+# Other Configurations
+
+Skinny ORM ではオーバライドできる以下の設定項目を用意しています。  
+```
+object GroupMember 
+  extends SkinnyCRUDMapper[Member]
+  with TimestampsFeature[Member]
+  with OptimisticLockWithTimestampFeature[Member] 
+  with OptimisticLockWithVersionFeature[Member]
+  with SoftDeleteWithBooleanFeature[Member]
+  with SoftDeleteWithTimestampFeature[Member] {
+
+  // default: 'default
+  override def connectionPoolName = 'legacydb
+
+  // default: None 
+  override def schemaName = Some("public")
+
+  // Basically tableName is loaded from jdbc metadata and cached on the JVM
+  // However, if the name of object/class which extends SkinnyMapper is not the camelCase of table name,
+  // you need to override tableName by yourself.
+  override def tableName = "group_members" // default: group_member 
+
+  // Basically columnNames are loaded from jdbc metadata and cached on the JVM
+  override def columnNames = Seq("id", "name", "birthday", "created_at")
+
+  // field name which represents the (single) primary key column
+  // default: "id"
+  override def primaryKeyFieldName = "uid" 
+
+  // with SkinnyCRUDMapper[Member]
+  // createWithAttributes will try to return generated id if true
+  // default: true
+  override def useAutoIncrementPrimaryKey = false
+
+  // with SkinnyCRUDMapper[Member]
+  // default scope for update operations
+  // default: None
+  override def defaultScopeForUpdateOperations = Some(sqls.isNull(column.deletedAt))
+
+  // with TimestampsFeature[Member]
+  // default: "createdAt"
+  override def createdAtFieldName = "createdTimestamp"
+
+  // with TimestampsFeature[Member]
+  // default: "updatedAt"
+  override def updatedAtFieldName = "updatedTimestamp"
+
+  // with OptimisticLockWithTimestampFeature[Member] 
+  // default: "lockTimestamp"
+  override def lockTimestampFieldName = "lockedAt"
+
+  // with OptimisticLockWithVersionFeature[Member]
+  // default: "lockVersion"
+  override def lockVersionFieldName = "ver"
+
+  // with SoftDeleteWithBooleanFeature[Member]
+  // default: "isDeleted"
+  override def isDeletedFieldName = "deleted"
+
+  // with SoftDeleteWithTimestampFeature[Member]
+  // default: "deletedAt"
+  override def deletedAtFieldName = "deletedTimestamp"
+
+}
+```
+
+# Callbacks
+コールバックで、レコードの作成、更新、削除の前後をトリガーにロジックを実行できます。　 
+  
+同じイベントに複数のハンドラーを登録できます。ハンドラーは順番に実行されます。  
+```
+object Member extends SkinnyCRUDMapper[Member] {
+
+  // ------------------------
+  // before/after creation
+  // ------------------------
+
+  beforeCreate((session: DBSession, namedValues: Seq[(SQLSyntax, Any)]) => {
+    // do something here
+  })
+  // it's possible to register multiple handlers
+  beforeCreate((session: DBSession, namedValues: Seq[(SQLSyntax, Any)]) => {
+    // second one
+  })
+
+  afterCreate((session: DBSession, namedValues: Seq[(SQLSyntax, Any)], generatedId: Option[Long]) => {
+    // do something here
+  })
+
+  // ------------------------
+  // before/after modification
+  // ------------------------
+
+  beforeUpdateBy((s: DBSession, where: SQLSyntax, params: Seq[(SQLSyntax, Any)]) => {
+    // do something here
+  })
+  afterUpdateBy((s: DBSession, where: SQLSyntax, params: Seq[(SQLSyntax, Any)], count: Int) => {
+    // do something here
+  })
+
+  // ------------------------
+  // before/after deletion
+  // ------------------------
+
+  beforeDeleteBy((s: DBSession, where: SQLSyntax) => {
+    // do something here
+  })
+  afterDeleteBy((s: DBSession, where: SQLSyntax, deletedCount: Int) => {
+    // do something here
+  })
+
+} 
+```
