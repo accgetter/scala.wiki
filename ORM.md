@@ -111,3 +111,26 @@ Member2.updateBy(sqls.eq(Member.column.name, "Bob")).withAttributes('name -> "Bo
 Member2.deleteById(MemberId(123))
 Member2.deleteBy(sqls.eq(Member.column.name, "Alice"))
 ```
+
+
+SkinnyResourceはこのようになるはずです:
+```
+package controller
+import skinny._
+import skinny.validator._
+import model._
+
+object MembersController extends SkinnyResourceWithId[MemberId] with ApplicationController {
+  protectFromForgery()
+
+  implicit override val scalatraParamsIdTypeConverter = new TypeConverter[String, MemberId] {
+    def apply(s: String): Option[MemberId] = Option(s).map(model.rawValueToId)
+  }
+
+  override def model = Member2
+  override def resourcesName = "members"
+  override def resourceName = "member"
+
+  // ...
+}
+```
