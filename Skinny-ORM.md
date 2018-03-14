@@ -17,3 +17,32 @@ SkinnyではScalikeJDBCと一緒にビルドされたデフォルトO/R mapper�
 ネストされた関連性を快活するには、 #includes メソッドで検索する必要があります。 
 
 [SkinnyMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyMapper.scala) 
+
+
+
+Skinny ORM mapperの実装で一番基本的なトレイト
+
+プライマリキーは1つでlong型の数値である前提
+
+Entity case class と mapper オブジェクトはペアで下記のように実装します。
+```
+// create member table
+sql"create table member (id serial, name varchar(64), created_at timestamp)".execute.apply()
+
+// When you're trying on the Scala REPL, use :paste mode
+case class Member(id: Long, name: Option[String], createdAt: DateTime)
+object Member extends SkinnyMapper[Member] {
+  override lazy val defaultAlias = createAlias("m")
+  override def extract(rs: WrappedResultSet, n: ResultName[Member]): Member = new Member(
+    id        = rs.get(n.id),
+    name      = rs.get(n.name),
+    createdAt = rs.get(n.createdAt))
+}
+```
+
+下記のように検索やクエリ実行ができます。
+```
+val member: Option[Member] = Member.findById(123)
+val members: Seq[Member] = Member.where('name -> "Alice").apply()
+```
+
