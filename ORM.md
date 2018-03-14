@@ -98,3 +98,16 @@ object Member2 extends SkinnyCRUDMapperWithId[MemberId, Member2] {
     createdAt = rs.get(n.createdAt))
 }
 ```
+以下のように使います。
+```
+// create
+Member2.createWithAttributes('name -> "Alice", 'createdAt -> DateTime.now)
+val m = Member2.column
+Member2.createWithNamedValues(m.name -> "Alice", m.createdAt -> DateTime.now)
+// update
+Member2.updateById(MemberId(123)).withAttributes('name -> "Bob")
+Member2.updateBy(sqls.eq(Member.column.name, "Bob")).withAttributes('name -> "Bob")
+// delete
+Member2.deleteById(MemberId(123))
+Member2.deleteBy(sqls.eq(Member.column.name, "Alice"))
+```
