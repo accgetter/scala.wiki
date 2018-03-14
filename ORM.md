@@ -218,7 +218,7 @@ object Member extends SkinnyCRUDMapper[Member] {
 }
 ```
 
-これだけです！以下のAPIが使えます。
+これらのAPIが使えます！
 ```
 val m = Member.defaultAlias
 
@@ -318,3 +318,4 @@ Member.updateBy(sqls.eq(m.groupId, 123)).withAttributes('groupId -> 234)
 Member.deleteById(234)
 Member.deleteBy(sqls.eq(m.groupId, 123))
 ```
+Source code: orm/src/main/scala/skinny/orm/feature/CRUDFeature.scala
