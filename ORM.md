@@ -202,3 +202,119 @@ Account.findAll() // with emails
 Skinny ORM は　ScalikeJDBCを基にしてビルドされます。 トランザクション管理はScalikeJDBCに基づいています。 以下のドキュメントを確認してください。記載されたAPIをシームレス（垣根なく）に使用できます。
 
 http://scalikejdbc.org/documentation/transaction.html
+
+# Useful APIs by Skinny ORM
+
+Skinny-ORM はかなり強力です。コードをたくさん書く必要はありません。最初のモデルクラスとコンパニオンがこれです。
+```
+case class Member(id: Long, name: String, createdAt: DateTime)
+object Member extends SkinnyCRUDMapper[Member] {
+  override def defaultAlias = createAlias("m")
+  override def extract(rs: WrappedResultSet, n: ResultName[Member]) = new Member(
+    id        = rs.get(n.id),
+    name      = rs.get(n.name),
+    createdAt = rs.get(n.createdAt)
+  )
+}
+```
+
+これだけです！以下のAPIが使えます。
+```
+val m = Member.defaultAlias
+
+// ------------
+// find by primary key
+val member: Option[Member] = Member.findById(123)
+
+val member: Option[Member] = Member.where('id -> 123).apply().headOption
+
+// ------------
+// find many
+val members: List[Member] = Member.findAll()
+
+// ------------
+// in clause
+val members: List[Member] = Member.findAllBy(sqls.in(m.id, Seq(123, 234, 345)))
+
+val members: List[Member] = Member.where('id -> Seq(123, 234, 345)).apply()
+
+// will return 345, 234, 123 in order
+val m = Member.defaultAlias
+val members: List[Member] = 
+  Member.where('id -> Seq(123, 234, 345))
+    .orderBy(m.id.desc).offset(0).limit(5)
+    .apply()
+
+// ------------
+// find by condition
+
+val members: List[Member] = Member.findAllBy(
+  sqls.eq(m.groupName, "scalajp").and.eq(m.delete, false))
+
+val members: List[Member] = Member.where(
+  'groupName -> "scalajp", 'deleted -> false).apply()
+
+// use Pagination instead. Easier to understand than limit/offset
+val members = Member.where(sqls.eq(m.groupId, 123))
+  .paginate(Pagination.page(1).per(20))
+  .orderBy(m.id.desc).apply()
+
+// ------------
+// count
+
+Order.count()
+Order.countBy(sqls.isNull(m.deletedAt).and.eq(m.shopId, 123))
+
+Order.where('deletedAt -> None, 'shopId -> 123).count()
+Order.where(sqls.eq(o.cancelled, false)).distinctCount('customerId)
+
+// ------------
+// calculations
+// min, max, average and sum
+
+Order.sum('amount)
+
+Product.min('price)
+Product.where(sqls.ge(p.createdAt, startDate)).max('price)
+Product.average('price)
+
+Product.calculate(sqls"original_func(${p.userId})")
+
+// ------------
+// create with strong parameters
+
+val params = Map("name" -> "Bob")
+val id = Member.createWithPermittedAttributes(params.permit("name" -> ParamType.String))
+
+// ------------
+// create with parameters
+
+val m = Member.defaultAlias
+val id = Member.createWithNamedValues(m.name -> "Alice")
+
+Member.createWithAttributes(
+  'id -> 123,
+  'name -> "Chris",
+  'createdAt -> DateTime.now
+)
+
+// ------------
+// update with strong parameters
+
+Member.updateById(123).withPermittedAttributes(params.permit("name" -> ParamType.String))
+
+// ------------
+// update with parameters
+
+Member.updateById(123).withAttributes('name -> "Alice")
+
+// update by condition
+
+Member.updateBy(sqls.eq(m.groupId, 123)).withAttributes('groupId -> 234)
+
+// ------------
+// delete
+
+Member.deleteById(234)
+Member.deleteBy(sqls.eq(m.groupId, 123))
+```
