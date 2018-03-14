@@ -728,6 +728,107 @@ class Bootstrap extends SkinnyLifeCycle {
   }
 }
 ```
-And then your ORM models can retrieve the current DB session as a thread-local value per request, so you don’t need to pass DBSession value as an implicit parameter in each method.
+
 そしてORM modelsは現在のDBセッションをローカルスレッドの値としてリクエストごとに検索することができます。　
-ORM models 
+ですのでDBセッションの値を暗黙的なパラメータとして各メソッドで渡す必要はありません。  
+```
+def findAllByGroupId(groupId: Long): List[Member] = findAllBy(sqls.eq(m.groupId, groupId))
+```
+On the other hand, if you work with multiple threads for single HTTP request, you should be aware that the thread-local DB session won’t be shared.
+
+もしRDBのオートインクリメントの値の代わりにid発行機能を使用する場合は、```useExternalIdGenerator``` を'true'にし
+the ```generateId``` メソッドを実装してください。  
+```
+case class Member(uuid: UUID, name: String)
+
+object Member extends SkinnyCRUDMapperWithId[UUID, Member] 
+  with SoftDeleteWithBooleanFeatureWithId[UUID, Member] {
+  override def defaultAlias = createAlias("m")
+
+  override def primaryKeyFieldName = "uuid"
+
+  // use alternative id generator instead of DB's auto-increment
+  override def useExternalIdGenerator = true
+  override def generateId = UUID.randomUUID
+
+  override def idToRawValue(id: UUID) = id.toString
+  override def rawValueToId(value: Any) = UUID.fromString(value.toString)
+
+  def extract(rs: WrappedResultSet, m: ResultName[Member]) = new Member(
+    uuid = rawValueToId(rs.string(m.uuid)),
+    name = rs.string(m.name)
+  )
+}
+
+val m: Option[Member] = Member.findById(UUID.fromString("....."))
+```
+カスタムプライマリキーを使ってもSkinny-ORMはちゃんと'関連付け'を行ってくれるので安心してください。 
+
+# ActiveRecord-like Timestamps
+ActiveRecordの```timestamps```が ```TimestampsFeature``` traitとして使用できます。　 
+
+このトレイトはデフォルトで, テーブルに次のカラムを必要とします - ```created_at timestamp not null``` and ```updated_at timestamp```. もしカスタマイズしたい場合は、以下のように*FieldName methodsをオーバーライドしてください。
+```
+class Member(id: Long, name: String, createdAt: DateTime, updatedAt: DateTime)
+
+object Member extends SkinnyCRUDMapper[Member] with TimestampsFeature[Member] {
+
+  // created_timestamp
+  override def createdAtFieldName = "createdTimestamp"
+  // updated_timestamp
+  override def updatedAtFieldName = "updatedTimestamp"
+}
+```
+Source code: orm/src/main/scala/skinny/orm/feature/TimestampsFeature.scala
+
+# Soft Deletion
+論理削除もサポートされています。　 
+  
+デフォルトでは, deleted_at timestamp か is_deleted boolean not null が必要です。　 
+```
+object Member extends SkinnyCRUDMapper[Member]
+  with SoftDeleteWithTimestampFeature[Member] {
+
+  // deleted_timestamp timestamp
+  override val deletedAtFieldName = "deletedTimestamp"
+}
+```
+Source code: orm/src/main/scala/skinny/orm/feature/SoftDeleteWithBooleanFeature.scala
+
+Source code: orm/src/main/scala/skinny/orm/feature/SoftDeleteWithTimestampFeature.scala
+
+# Optimistic Lock
+さらに、楽観ロックも使用できます。   
+  
+デフォルトでは、 lock_version bigint not null か lock_timestamp timestamp が必要です。  
+```
+object Member extends SkinnyCRUDMapper[Member]
+  with OptimisticLockWithVersionFeature[Member]
+// lock_version bigint
+```
+Source code: orm/src/main/scala/skinny/orm/feature/OptimisticLockWithVersionFeature.scala
+
+Source code: orm/src/main/scala/skinny/orm/feature/OptimisticLockWithTimestampFeature.scala
+
+# SkinnyRecord
+SkinnyRecord is a trait which extends entity classes. When an entity is a SkinnyRecord, it acts like a Rails ActiveRecord object.
+SkinnyRecord はentity classesを継承したトレイトです。entity が SkinnyRecordの時、それはRailsのActiveRecord Objectのように
+機能します。  
+
+```
+class Member(id: Long, name: String, createdAt: DateTime, updatedAt: DateTime) 
+  extends SkinnyRecord[Member] {
+
+  def skinnyCRUDMapper = Member
+}
+
+object Member extends SkinnyCRUDMapper[Member] {
+  ...
+}
+
+Member.findById(id).map { member =>
+  member.copy(name = "Kaz").save()
+  member.destroy()
+}
+```
+Source code: orm/src/main/scala/skinny/orm/SkinnyRecordBaseWithId.scala
