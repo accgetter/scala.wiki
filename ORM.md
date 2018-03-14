@@ -1,6 +1,11 @@
+Skinnyの公式ページではORM Mapperの使用方法に関しての情報のみが記述されており、  
+Raw Query を実行する方法は記載がない。  
+[ScalikeJDBC](http://scalikejdbc.org/)を基にビルドされているものなので、　
+ScalikeJDBCのAPIでより柔軟な使用ができるのではないか。  
+
 # Skinny-ORM
 
-SkinnyではScalikeJDBCと一緒にビルドされたデフォルトO/R mapperのSkinny-ORMが用意されています。  
+Skinnyでは[ScalikeJDBC](https://github.com/scalikejdbc/scalikejdbc)と一緒にビルドされたデフォルトO/R mapperのSkinny-ORMが用意されています。  
 どこでも使えるライブラリで、Play2, Scalatra, Liftやその他どんなフレームワークでも使用できます。  
   
 '関連付け'が結合クエリによって作られる事で、"N+1 queries"(もう1クエリ作成する必要) を避ける特徴があります。  
@@ -523,7 +528,7 @@ See also the detailed explanation here: http://scalikejdbc.org/documentation/one
 
 # Eager Loading
 
-参考: http://ruby-rails.hatenadiary.com/entry/20141108/1415418367
+参考: http://ruby-rails.hatenadiary.com/entry/20141108/1415418367  
 参考: https://qiita.com/south37/items/b2c81932756d2cd84d7d
 
 ```includes```APIを使用して"eager loading"を有効にする場合は、```belongsTo``` と ```includes```両方を定義する必要があります。  
