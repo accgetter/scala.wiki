@@ -197,3 +197,8 @@ Account.createWithAttributes('name -> "Alice")
 AccountEmail.createWithAttributes('accountId -> 1, 'emailId -> 1)
 Account.findAll() // with emails
 ```
+
+# Transaction
+Skinny ORM は　ScalikeJDBCを基にしてビルドされます。 トランザクション管理はScalikeJDBCに基づいています。 以下のドキュメントを確認してください。記載されたAPIをシームレス（垣根なく）に使用できます。
+
+http://scalikejdbc.org/documentation/transaction.html
