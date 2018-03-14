@@ -98,7 +98,7 @@ object Member2 extends SkinnyCRUDMapperWithId[MemberId, Member2] {
     createdAt = rs.get(n.createdAt))
 }
 ```
-以下のように使います。
+以下のように使います:
 ```
 // create
 Member2.createWithAttributes('name -> "Alice", 'createdAt -> DateTime.now)
@@ -134,3 +134,59 @@ object MembersController extends SkinnyResourceWithId[MemberId] with Application
   // ...
 }
 ```
+
+# [SkinnyNoIdMapper, SkinnyNoIdCRUDMapper](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyNoIdMapper.scala)\
+
+このトレイトは単一数値のプライマリキーを前提としません。  
+これらのトレイトはプライマリキーのないテーブルを扱う際、またはプライマリキーかその他のケースの扱う際に便利でしょう。  
+このトレイトはテーブルのプライマリキー有無は関係なしです。  
+```
+sql"create table useless_data(a varchar(16) not null, b bigint, created_timestamp timestamp not null)".execute.apply()
+
+case class UselessData(a: String, b: Option[Long], createdTimestamp: DateTime)
+object UselessData extends SkinnyNoIdCRUDMapper[UselessData] {
+  override def defaultAlias = createAlias("ud")
+  override def extract(rs: WrappedResultSet, n: ResultName[UselessData]) = new UselessData(
+    a = rs.get(n.a), b = rs.get(n.b), createdTimestamp = rs.get(n.createdTimestamp))
+}
+```
+以下のように使います:
+```
+UselessData.createWithAttributes('a -> "foo", 'b -> Some(123), 'createdTimestamp -> DateTime.now)
+UselessData.findAll()
+```
+
+# [SkinnyJoinTable](https://github.com/skinny-framework/skinny-framework/blob/master/orm/src/main/scala/skinny/orm/SkinnyJoinTable.scala)
+
+“join table” はテーブル間の関係を表します。簡単な例:
+```
+sql"create table account (id serial, name varchar(128) not null)".execute.apply()
+sql"create table email (id serial, email varchar(256) not null)".execute.apply()
+sql"create table account_email (account_id bigint not null, email_id bigint not null)".execute.apply()
+
+// use :paste on the REPL
+
+case class Email(id: Long, email: String)
+object Email extends SkinnyCRUDMapper[Email] {
+  override def defaultAlias = createAlias("e")
+  override def extract(rs: WrappedResultSet, n: ResultName[Email]) = new Email(id = rs.get(n.id), email = rs.get(n.email))
+}
+
+case class Account(id: Long, name: String, emails: Seq[Email] = Nil)
+object Account extends SkinnyCRUDMapper[Account] {
+  override def defaultAlias = createAlias("a")
+  override def extract(rs: WrappedResultSet, n: ResultName[Account]) = new Account(id = rs.get(n.id), name = rs.get(n.name))
+
+  hasManyThrough[Email](
+    through = AccountEmail, 
+    many = Email, 
+    merge = (a, emails) => a.copy(emails = emails)).byDefault
+}
+
+// def extract is not needed 
+case class AccountEmail(accountId: Long, emailId: Long)
+object AccountEmail extends SkinnyJoinTable[AccountEmail] {
+  override def defaultAlias = createAlias("ae")
+} 
+```
+
